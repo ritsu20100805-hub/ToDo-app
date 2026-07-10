@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ToDo管理アプリ</title><style>body{margin:0;background:#0f172a;color:#fff;font-family:sans-serif;padding-bottom:70px}.page{display:none;padding:16px}.active{display:block}.card{background:#1f2937;border-radius:16px;padding:12px;margin:10px 0}.tabs{position:fixed;bottom:0;left:0;right:0;background:#111827;display:flex;justify-content:space-around;padding:10px}.tab{cursor:pointer;text-align:center}.badge{padding:3px 8px;border-radius:999px}.high{background:#dc2626}.medium{background:#d97706}.low{background:#16a34a}.streak{color:#fbbf24;font-size:22px}button,input,select{padding:8px;margin:4px;border-radius:8px;border:none}.done{text-decoration:line-through;color:#94a3b8}</style></head><body>
+<div id='home' class='page active'><h2>🏠 ホーム</h2><div class='card'><h3 id='rate'></h3><div id='summary'></div></div><div class='card'><div>🏆連続達成日数</div><div id='streak' class='streak'></div><div id='badge'></div></div><div class='card'><h3>🔥今日のタスク</h3><div id='today'></div></div></div>
+<div id='tasks' class='page'><h2>📋 タスク</h2><input id='task' placeholder='タスク名'><input id='due' type='date'><select id='cat'><option>💼仕事</option><option>📚学校</option><option>🏡プライベート</option></select><select id='pri'><option>高</option><option>中</option><option>低</option></select><button onclick='addTask()'>追加</button><br><input id='search' placeholder='🔍検索' oninput='render()'><div id='taskList'></div></div>
+<div id='stats' class='page'><h2>📊 統計</h2><div class='card' id='statsBox'></div></div>
+<div id='settings' class='page'><h2>⚙️ 設定</h2><div class='card'>データは自動保存されます</div></div>
+<div class='tabs'><div class='tab' data-page='home'>🏠<br>ホーム</div><div class='tab' data-page='tasks'>📋<br>タスク</div><div class='tab' data-page='stats'>📊<br>統計</div><div class='tab' data-page='settings'>⚙️<br>設定</div></div>
+<script>
+let tasks=JSON.parse(localStorage.getItem('todo_complete_app')||'[]');
+let streak=JSON.parse(localStorage.getItem('todo_streak')||'{"days":0,"last":""}');
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showPage(t.dataset.page));
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function addTask(){if(!task.value.trim())return;tasks.push({text:task.value,due:due.value,cat:cat.value,pri:pri.value,done:false});task.value='';due.value='';save();}
+function toggle(i){tasks[i].done=!tasks[i].done;save();}
+function delTask(i){tasks.splice(i,1);save();}
+function save(){localStorage.setItem('todo_complete_app',JSON.stringify(tasks));updateStreak();render();}
+function updateStreak(){let today=new Date().toISOString().slice(0,10);if(tasks.length&&tasks.every(t=>t.done)&&streak.last!==today){streak.days++;streak.last=today;localStorage.setItem('todo_streak',JSON.stringify(streak));}}
+function badge(d){if(d>=365)return'👑365日達成';if(d>=100)return'🥇100日達成';if(d>=30)return'🥈30日達成';if(d>=7)return'🥉7日達成';return'🏁継続中';}
+function render(){let done=tasks.filter(t=>t.done).length;let pct=tasks.length?Math.round(done/tasks.length*100):0;rate.textContent='達成率 '+pct+'%';summary.textContent='総数:'+tasks.length+' 完了:'+done;streak.textContent='🔥 '+streak.days+'日継続中';badge.innerHTML=badge(streak.days);statsBox.innerHTML='総タスク:'+tasks.length+'<br>完了:'+done+'<br>未完了:'+(tasks.length-done)+'<br>🏆継続:'+streak.days+'日';let td=new Date().toISOString().slice(0,10);today.innerHTML=tasks.filter(t=>t.due===td&&!t.done).map(t=>'• '+t.text).join('<br>')||'なし';let k=(search?.value||'').toLowerCase();taskList.innerHTML='';[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).forEach(t=>{let i=tasks.indexOf(t);if(k&&!t.text.toLowerCase().includes(k))return;let c=t.pri==='高'?'high':t.pri==='中'?'medium':'low';taskList.innerHTML+=`<div class=card><div class='${t.done?'done':''}' onclick='toggle(${i})'>${t.text}</div><small>${t.cat} 📅${t.due||'未設定'}</small> <span class='badge ${c}'>${t.pri}</span><br><button onclick='delTask(${i})'>削除</button></div>`})}
+render();
+</script></body></html>
